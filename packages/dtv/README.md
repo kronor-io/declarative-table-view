@@ -49,6 +49,7 @@ Key props you can pass to `App` (or via `dtv.renderTableView` in `main.tsx`):
   - `runAction(id)`: runs the action with that `id` as a click on its button would, for a host that starts an action from a control of its own, e.g. with the toolbar hidden. The button shows it running, a run while it is running or disabled does nothing, and it reports the same analytics and failure toast. Does nothing, with a warning, for an id no action has.
   - `getAggregates()`: the states of the selected view's aggregates, by name (see `docs/aggregates.md`).
 - `onAggregatesChange(viewId, aggregates)`: called with the states of the selected view's aggregates whenever one changes (see `docs/aggregates.md`).
+- `onFilterStateChange(viewId, filterState)`: called with the selected view's applied filter state whenever it changes. With `buildViewConditions(view, filterState)` it builds the `where` the rows are read with, for a query of the host's own over the same rows (see `docs/aggregates.md`).
 
 Example:
 ```ts

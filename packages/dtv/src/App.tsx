@@ -118,6 +118,14 @@ export interface AppProps<V extends View = View> {
     onAggregatesChange?: (viewId: string, aggregates: AggregateStatesOf<V>) => void;
 
     /**
+     * Called with the selected view's applied filter state whenever it changes: when the table
+     * first applies its filters, when filters are applied, and when another view is selected.
+     * It is what the rows and aggregates are read with: a host reading the same rows with a
+     * query of its own builds that query's `where` from it with `buildViewConditions`.
+     */
+    onFilterStateChange?: (viewId: string, filterState: FilterState) => void;
+
+    /**
         * Optional hook to modify the AI prompt template (built from schema + user prompt)
         * before it is sent to the AI provider.
      */
@@ -260,7 +268,8 @@ function App<V extends View = View>({
     analytics,
     modifyAiFilterPrompt,
     apiRef,
-    onAggregatesChange
+    onAggregatesChange,
+    onFilterStateChange
 }: AppProps<V>) {
     const views = useMemo(() => {
         if (viewsFromProps) {
@@ -552,6 +561,15 @@ function App<V extends View = View>({
         if (selectedAggregateNames.length === 0 || state.showPopout) return;
         latestOnAggregatesChange.current?.(viewId, aggregates as AggregateStatesOf<V>);
     }, [aggregates, selectedAggregateNames, selectedView.id, state.showPopout]);
+
+    // The host hears of the applied filters of the selected view as they change. While the
+    // popout is open, it hears of the popout's; once it closes, of this table's again.
+    const latestOnFilterStateChange = useRef(onFilterStateChange);
+    latestOnFilterStateChange.current = onFilterStateChange;
+    useEffect(() => {
+        if (!appliedFilterState || state.showPopout) return;
+        latestOnFilterStateChange.current?.(selectedView.id, appliedFilterState);
+    }, [appliedFilterState, selectedView.id, state.showPopout]);
 
     const handleRowExpansionApiChange = useCallback((api: RowExpansionApi | null) => {
         const collapseAll = () => api?.collapseAll();
@@ -1154,6 +1172,7 @@ function App<V extends View = View>({
                         modifyAiFilterPrompt={modifyAiFilterPrompt}
                         analytics={analytics}
                         onAggregatesChange={onAggregatesChange}
+                        onFilterStateChange={onFilterStateChange}
                     />
                 </div>,
                 document.body

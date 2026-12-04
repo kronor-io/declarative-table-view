@@ -101,7 +101,7 @@ export type { FilterExprBuilderForRow } from '../dsl/filterExprForRow';
 export { queryForRowType } from '../dsl/queryForRow';
 export type { QueryBuilder } from '../dsl/queryForRow';
 export type { Query, ValueQuery, ObjectQuery, ArrayQuery, FieldAlias, OrderByConfig } from '@kronor/hasura-graphql';
-export { buildGraphQLQueryVariables } from '../framework/data';
+export { buildGraphQLQueryVariables, buildViewConditions } from '../framework/data';
 export { hasuraCustomOperatorTransform, mapHasuraCustomOperatorInput } from '../framework/native-runtime';
 
 export type { Failure, Success } from '../framework/result';

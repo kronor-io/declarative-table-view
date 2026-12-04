@@ -1,4 +1,4 @@
-import { buildHasuraConditions, Hasura, hasuraFilterExpressionToObject, HasuraOrderBy, type HasuraFilterExpression } from '../framework/graphql';
+import { buildHasuraConditions, Hasura, hasuraFilterExpressionToObject, HasuraOrderBy, type HasuraFilterExpression, type HasuraFilterObject } from '../framework/graphql';
 import { getViewRootFieldName, View } from '../framework/view';
 import type { ColumnDefinition, ColumnId, FieldQuery, Query } from '../framework/column-definition';
 import { FilterState } from './state';
@@ -204,6 +204,16 @@ export function buildConditionsExpression(view: View, filterState: FilterState):
         : conditionsExpr;
 }
 
+/**
+ * The `where` a view's rows and aggregates are read with for `filterState`: its filters'
+ * conditions and the view's static conditions. A host that reads the same rows with a query of
+ * its own builds its `where` with this, from the filter state `onFilterStateChange` reports,
+ * leaving out of it the filters its query does not follow.
+ */
+export function buildViewConditions(view: View, filterState: FilterState): HasuraFilterObject {
+    return hasuraFilterExpressionToObject(buildConditionsExpression(view, filterState));
+}
+
 export const buildGraphQLQueryVariables = (
     view: View,
     filterState: FilterState,
@@ -211,13 +221,11 @@ export const buildGraphQLQueryVariables = (
     cursor: PaginationCursor,
     ordering?: DataOrdering | null
 ) => {
-    const conditionsExpr = buildConditionsExpression(view, filterState);
-
     const paginationConditionExpr = buildPaginationCondition(view, cursor, ordering);
     const orderBy = buildOrderBy(view, ordering);
 
     return {
-        conditions: hasuraFilterExpressionToObject(conditionsExpr),
+        conditions: buildViewConditions(view, filterState),
         paginationCondition: hasuraFilterExpressionToObject(paginationConditionExpr),
         rowLimit,
         orderBy

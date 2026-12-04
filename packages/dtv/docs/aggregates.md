@@ -142,6 +142,33 @@ fail, and when another view is selected. It is not called for a view without agg
 the popout is open, it reports the popout's aggregates. Once the popout closes, it reports the
 table's own aggregates again.
 
+### Totals DTV cannot compute
+
+An aggregate covers the view's own rows: its root, its conditions and arguments, narrowed by a
+`where` of its own. A total that needs more, such as a sum over another table up to a date the
+user picked in a filter, stays a query of the host's own. To follow the table's filters, the host
+takes the applied filter state from `onFilterStateChange` and builds its query's `where` with
+`buildViewConditions`, the same function the rows and aggregates are read with:
+
+```tsx
+import { buildViewConditions, FilterValue, type FilterState } from '@kronor/dtv';
+
+const [filterState, setFilterState] = useState<FilterState | null>(null);
+
+<App views={[assetsView]} onFilterStateChange={(_viewId, applied) => setFilterState(applied)} />
+
+// The ledger query follows every filter but the period, which is its argument instead
+const period = filterState?.get('period');
+const periodEnd = period?.type === 'leaf' ? FilterValue.valueOrNull(period.value) : null;
+const withoutPeriod = new Map(filterState);
+withoutPeriod.delete('period');
+const where = buildViewConditions(assetsView, withoutPeriod);
+```
+
+`onFilterStateChange` is called when the table first applies its filters, when filters are
+applied, and when another view is selected; not when the same filters are read again (paging,
+sorting, a refresh). While the popout is open, it reports the popout's filters.
+
 ## JSON views
 
 ```json

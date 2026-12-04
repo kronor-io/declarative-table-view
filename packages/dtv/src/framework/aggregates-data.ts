@@ -14,7 +14,7 @@ import {
     type GraphQLMultiRootQueryAST,
 } from '@kronor/hasura-graphql';
 import type { AggregateDefinition, AggregateName } from './aggregates';
-import { buildConditionsExpression } from './data';
+import { buildViewConditions } from './data';
 import { FetchError, toFetchError } from './fetch-error';
 import type { GraphQLClient } from './graphql-client';
 import type { FilterState } from './state';
@@ -57,7 +57,7 @@ export function generateAggregatesQuery(view: View): string | null {
 }
 
 export function buildAggregatesQueryVariables(view: View, filterState: FilterState) {
-    return { conditions: hasuraFilterExpressionToObject(buildConditionsExpression(view, filterState)) };
+    return { conditions: buildViewConditions(view, filterState) };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
