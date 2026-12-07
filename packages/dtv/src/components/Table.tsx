@@ -36,9 +36,18 @@ type LazyRowExpansionState = {
 };
 
 const INTERNAL_ROW_INDEX = '__dtvRowIndex';
+/*
+ * PrimeReact memoizes body cells and renders one again only when its row data changes, and it
+ * compares the row only to the values in its cells: a value deeper down, such as `accountNr` in a
+ * column reading `account { accountNr }`, counts as unchanged. A row's content as text is a value
+ * it does compare, so a cell is rendered again exactly when its row came back different.
+ */
+const INTERNAL_ROW_CONTENT = '__dtvRowContent';
+const internalRowKeys: ReadonlySet<string> = new Set([INTERNAL_ROW_INDEX, INTERNAL_ROW_CONTENT]);
 
 type TableDataRow = FlattenedDataRow & {
     [INTERNAL_ROW_INDEX]: number;
+    [INTERNAL_ROW_CONTENT]: string;
 };
 
 // `Row` is what the rows' merged column data is (see `SimplifiedRow`), as the App's views say.
@@ -187,7 +196,8 @@ function Table<Row extends object = SimplifiedRow>({
     const tableData = React.useMemo(() => {
         return data.map((row, rowIndex) => ({
             ...row,
-            [INTERNAL_ROW_INDEX]: rowIndex
+            [INTERNAL_ROW_INDEX]: rowIndex,
+            [INTERNAL_ROW_CONTENT]: JSON.stringify(row)
         })) as TableDataRow[];
     }, [data]);
 
@@ -195,7 +205,7 @@ function Table<Row extends object = SimplifiedRow>({
         const keys = Array.from(new Set([
             ...Object.keys(leftRow),
             ...Object.keys(rightRow)
-        ])).filter(key => key !== INTERNAL_ROW_INDEX);
+        ])).filter(key => !internalRowKeys.has(key));
 
         return keys.every(key => JSON.stringify(leftRow[key]) === JSON.stringify(rightRow[key]));
     }, []);
